@@ -1219,35 +1219,20 @@ a:hover {
   color: var(--ok-ink);
 }
 
-/* Toasts */
-.toast-stack {
-  position: fixed;
-  left: 50%;
-  bottom: 24px;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  z-index: 100;
-  pointer-events: none;
+/* Sonner action button polish (matches Dropbox light theme) */
+[data-sonner-toast] [data-button] {
+  background: var(--danger) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  border-radius: 6px !important;
 }
 
-.toast {
-  background: #1e1919;
-  color: #ffffff;
-  padding: 10px 16px;
-  border-radius: var(--radius);
-  font-size: 13px;
-  font-weight: 500;
-  box-shadow: var(--shadow-lg);
-}
-
-.toast.ok {
-  background: #14532d;
-}
-
-.toast.err {
-  background: #7f1d1d;
+[data-sonner-toast] [data-cancel] {
+  background: var(--bg-subtle) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+  font-weight: 500 !important;
+  border-radius: 6px !important;
 }
 
 .storage-breakdown {

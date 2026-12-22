@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ApiKeyRecord, ApiScope, CreatedApiKey } from '../../shared/types'
 import { api } from '../api'
+import { confirmAction, notify } from '../notify'
 import { CopyIcon, KeyIcon, TrashIcon } from './Icons'
 
 interface Props {
@@ -50,16 +51,23 @@ export function ApiPanel({ onCopy, refreshSignal }: Props) {
       setName('')
       await loadKeys()
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Tạo key thất bại')
+      notify.error(err instanceof Error ? err.message : 'Tạo key thất bại')
     } finally {
       setLoading(false)
     }
   }
 
-  const handleRevoke = async (id: string, keyName: string) => {
-    if (!confirm(`Thu hồi API key "${keyName}"?`)) return
-    await api.revokeKey(id)
-    await loadKeys()
+  const handleRevoke = (id: string, keyName: string) => {
+    confirmAction({
+      title: `Thu hồi API key "${keyName}"?`,
+      description: 'Các app đang dùng key này sẽ bị chặn ngay lập tức.',
+      confirmLabel: 'Thu hồi',
+      onConfirm: async () => {
+        await api.revokeKey(id)
+        await loadKeys()
+        notify.success(`Đã thu hồi ${keyName}`)
+      },
+    })
   }
 
   const curlUpload = `curl -X POST "${origin}/api/files/upload" \\

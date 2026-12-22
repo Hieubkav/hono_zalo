@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { DriveFile, DriveFolder } from '../../shared/types'
 import { api, formatBytes, getSavedToken } from '../api'
+import { confirmAction, notify } from '../notify'
 import { CopyIcon, DownloadIcon, FileIcon, TrashIcon } from './Icons'
 
 interface Props {
@@ -78,17 +79,23 @@ export function FilePreview({
       })
       onUpdated(updated)
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Save failed')
+      notify.error(err instanceof Error ? err.message : 'Lưu thất bại')
     } finally {
       setSaving(false)
     }
   }
 
-  const handleDelete = async () => {
-    if (!confirm(`Xóa "${file.name}" khỏi ${file.provider.toUpperCase()}?`)) return
-    await api.deleteFile(file.id)
-    onDeleted(file.id)
-    onClose()
+  const handleDelete = () => {
+    confirmAction({
+      title: `Xóa "${file.name}"?`,
+      description: `Xóa vĩnh viễn khỏi ${file.provider.toUpperCase()} và cache.`,
+      confirmLabel: 'Xóa',
+      onConfirm: async () => {
+        await api.deleteFile(file.id)
+        onDeleted(file.id)
+        onClose()
+      },
+    })
   }
 
   const renderPreview = () => {

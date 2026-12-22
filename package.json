@@ -17,7 +17,8 @@
     "aws4fetch": "^1.0.20",
     "hono": "^4.7.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "sonner": "^2.0.8"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250401.0",

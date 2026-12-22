@@ -8,6 +8,7 @@ import type {
   StorageTier,
 } from '../shared/types'
 import { api, AuthRequiredError, formatBytes, getSavedToken, setSavedToken } from './api'
+import { confirmAction, notify } from './notify'
 import { useRealtime } from './useRealtime'
 import { FilePreview } from './components/FilePreview'
 import { ApiPanel } from './components/ApiPanel'
@@ -46,12 +47,6 @@ interface UploadJob {
   error?: string
 }
 
-interface Toast {
-  id: number
-  text: string
-  kind?: 'ok' | 'err'
-}
-
 export default function App() {
   const [tab, setTab] = useState<ViewTab>('drive')
   const [currentFolder, setCurrentFolder] = useState('/')
@@ -73,7 +68,6 @@ export default function App() {
   const [newFolderName, setNewFolderName] = useState('')
   const [needsAuth, setNeedsAuth] = useState(false)
   const [tokenInput, setTokenInput] = useState(getSavedToken())
-  const [toasts, setToasts] = useState<Toast[]>([])
   const [keyRefreshSignal, setKeyRefreshSignal] = useState(0)
   const [notesSignal, setNotesSignal] = useState(0)
   const [lastNoteEvent, setLastNoteEvent] = useState<{
@@ -86,11 +80,9 @@ export default function App() {
   const dragDepthRef = useRef(0)
 
   const toast = useCallback((text: string, kind?: 'ok' | 'err') => {
-    const id = Date.now() + Math.random()
-    setToasts((prev) => [...prev.slice(-3), { id, text, kind }])
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id))
-    }, 2600)
+    if (kind === 'err') notify.error(text)
+    else if (kind === 'ok') notify.success(text)
+    else notify.info(text)
   }, [])
 
   const copyText = useCallback(
@@ -334,31 +326,35 @@ export default function App() {
     }
   }
 
-  const handleDeleteFolder = async (folder: DriveFolder, e: React.MouseEvent) => {
+  const handleDeleteFolder = (folder: DriveFolder, e: React.MouseEvent) => {
     e.stopPropagation()
-    if (!confirm(`Xóa thư mục "${folder.name}" và toàn bộ tệp bên trong?`)) return
-    try {
-      await api.deleteFolder(folder.path, true)
-      await loadFolders()
-      await loadFiles()
-      await loadStats()
-      toast(`Đã xóa ${folder.name}`, 'ok')
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Xóa thư mục thất bại', 'err')
-    }
+    confirmAction({
+      title: `Xóa thư mục "${folder.name}"?`,
+      description: 'Toàn bộ tệp bên trong cũng sẽ bị xóa khỏi R2/B2.',
+      confirmLabel: 'Xóa',
+      onConfirm: async () => {
+        await api.deleteFolder(folder.path, true)
+        await loadFolders()
+        await loadFiles()
+        await loadStats()
+        toast(`Đã xóa ${folder.name}`, 'ok')
+      },
+    })
   }
 
-  const handleDeleteFile = async (file: DriveFile, e: React.MouseEvent) => {
+  const handleDeleteFile = (file: DriveFile, e: React.MouseEvent) => {
     e.stopPropagation()
-    if (!confirm(`Xóa "${file.name}"?`)) return
-    try {
-      await api.deleteFile(file.id)
-      setFiles((prev) => prev.filter((f) => f.id !== file.id))
-      loadStats()
-      toast(`Đã xóa ${file.name}`, 'ok')
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Xóa tệp thất bại', 'err')
-    }
+    confirmAction({
+      title: `Xóa "${file.name}"?`,
+      description: `Tệp sẽ bị xóa khỏi ${file.provider.toUpperCase()} và cache.`,
+      confirmLabel: 'Xóa',
+      onConfirm: async () => {
+        await api.deleteFile(file.id)
+        setFiles((prev) => prev.filter((f) => f.id !== file.id))
+        loadStats()
+        toast(`Đã xóa ${file.name}`, 'ok')
+      },
+    })
   }
 
   const handleSaveToken = (e: React.FormEvent) => {
@@ -978,14 +974,6 @@ export default function App() {
           </div>
         </div>
       )}
-
-      <div className="toast-stack" role="status" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast ${t.kind || ''}`}>
-            {t.text}
-          </div>
-        ))}
-      </div>
     </div>
   )
 }

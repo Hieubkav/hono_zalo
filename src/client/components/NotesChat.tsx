@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DriveFile, DriveNote, NoteKind, StorageTier } from '../../shared/types'
 import { api, formatBytes, getSavedToken } from '../api'
+import { confirmAction } from '../notify'
 import { CopyIcon, EditIcon, FileIcon, PaperclipIcon, PinIcon, SendIcon, TrashIcon } from './Icons'
 
 interface Props {
@@ -214,15 +215,17 @@ export function NotesChat({
     }
   }
 
-  const handleDelete = async (note: DriveNote) => {
-    if (!confirm('Xóa tin nhắn / ghi chú này?')) return
-    try {
-      await api.deleteNote(note.id)
-      setNotes((prev) => prev.filter((x) => x.id !== note.id))
-      onNotify('Đã xóa ghi chú', 'ok')
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Xóa thất bại', 'err')
-    }
+  const handleDelete = (note: DriveNote) => {
+    confirmAction({
+      title: 'Xóa tin nhắn / ghi chú này?',
+      description: note.title || note.content.slice(0, 60) || undefined,
+      confirmLabel: 'Xóa',
+      onConfirm: async () => {
+        await api.deleteNote(note.id)
+        setNotes((prev) => prev.filter((x) => x.id !== note.id))
+        onNotify('Đã xóa ghi chú', 'ok')
+      },
+    })
   }
 
   const startEdit = (note: DriveNote) => {
