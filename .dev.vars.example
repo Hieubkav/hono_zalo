@@ -1,0 +1,14 @@
+# Chỉnh các biến dưới đây rồi copy thành .dev.vars khi chạy local hoặc set bằng:
+#   npx wrangler secret put <NAME>
+
+# Khóa admin tùy chọn. Bỏ trống + ALLOW_OPEN_ACCESS="true" thì không cần login (khuyên chỉ dùng local hoặc sau Cloudflare Zero Trust).
+# Khi public lên internet, HÃY đặt MASTER_KEY hoặc bật Cloudflare Zero Trust Access!
+MASTER_KEY=
+
+# R2 S3 credentials (chỉ cần để tạo Presigned PUT URL upload thẳng từ browser lên R2)
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+
+# Backblaze B2 S3-compatible credentials (tùy chọn — thiếu thì tự chạy full R2)
+B2_KEY_ID=
+B2_APP_KEY=
